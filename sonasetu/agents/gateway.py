@@ -4,7 +4,7 @@
   Panch). Tools receive the principal from the gateway, never from the model, so a
   prompt cannot widen what an agent can see.
 - Data walls are enforced here, in code: Munim can learn a karigar's busy level but
-  never his other jewellers' jobs; Saathi sees all of the karigar's jobs but only
+  never the karigar's other jewellers' jobs; Saathi sees all of the karigar's jobs but only
   ever shares a code-computed busy level; Panch sees only evidence both parties
   signed for the job in question.
 - No tool can sign. Anything that moves metal or money becomes a proposal that a
@@ -80,7 +80,7 @@ class Gateway:
                                      "jeweller_owes_me_rs": round(max(r["owed_paise"], 0) / 100),
                                      "held_until_assay_g": g(r["held_ug"])} for r in a["by_jeweller"]]}
 
-        @self.tool("my_open_jobs", "This karigar's open jobs at all his jewellers, with due dates and risk.", {}, {"saathi"})
+        @self.tool("my_open_jobs", "This karigar's open jobs at all their jewellers, with due dates and risk.", {}, {"saathi"})
         def my_open_jobs(k):
             sim = s.capacity(k, today)
             return {"jobs": [{"job": r["id"], "jeweller": s.name(r["jeweller"]), "design": r["design"], "due": r["due"],
@@ -142,7 +142,7 @@ class Gateway:
                                   "suggested_exposure_g": g(r["suggested_exposure_ug"]), "busy": r["busy"]}
                                  for r in sh["karigars"]]}
 
-        @self.tool("karigar_busy_level", "A karigar's coarse busy level. Never his other jewellers or jobs.",
+        @self.tool("karigar_busy_level", "A karigar's coarse busy level. Never their other jewellers or jobs.",
                    {"karigar_id": {"type": "string"}}, {"munim"})
         def karigar_busy_level(J, karigar_id):
             if not any(j["karigar"] == karigar_id and j["jeweller"] == J for j in s.jobs.values()):

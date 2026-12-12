@@ -44,10 +44,10 @@ def saathi_options(s: SonaSetu, job: dict, today: date) -> list[dict]:
         opts.append({"id": "helper", "kind": "helper", "helper_step": st,
                      "label": f"Give {st.replace('_', ' ')} ({hours:g} h) to a helper so the piece is ready on time",
                      "_u": 0.75, "_hours_saved": hours})
-    # can he move this job up without putting his other commitments at risk?
+    # can the karigar move this job up without putting other commitments at risk?
     slack_ok = all(r["p_miss"] < 0.25 for r in others) if others else True
     opts.append({"id": "prioritise", "kind": "prioritise",
-                 "label": "Karigar puts this job first in his queue" + ("" if slack_ok else " (tight for him)"),
+                 "label": "Karigar puts this job first in the queue" + ("" if slack_ok else " (tight for the karigar)"),
                  "_u": 0.8 if slack_ok else 0.3})
     occ = date.fromisoformat(job["occasion"])
     nd = (occ - timedelta(days=2)).isoformat()
@@ -62,7 +62,7 @@ def saathi_options(s: SonaSetu, job: dict, today: date) -> list[dict]:
 
 
 def munim_scores(s: SonaSetu, job: dict, today: date, offers: list[dict]) -> dict:
-    """The jeweller's utility for each offer, from his own shop's view only."""
+    """The jeweller's utility for each offer, from the shop's own view only."""
     occ = date.fromisoformat(job["occasion"])
     u = {}
     for o in offers:

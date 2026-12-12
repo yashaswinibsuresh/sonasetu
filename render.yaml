@@ -1,0 +1,20 @@
+# One-click deploy on Render (Blueprint). A persistent disk keeps the ledger across restarts.
+services:
+  - type: web
+    name: sonasetu
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    envVars:
+      - key: SONASETU_SECRET
+        generateValue: true
+      - key: SONASETU_SECURE_COOKIE
+        value: "1"
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+    disk:
+      name: sonasetu-data
+      mountPath: /data
+      sizeGB: 1

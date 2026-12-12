@@ -141,7 +141,7 @@ class SonaSetu:
                    "steps": [s for s, _ in cap.STEP_TEMPLATES.get(category, cap.STEP_TEMPLATES["plain"])]}
         signers = [karigar] if one_sided else [jeweller, karigar]
         if one_sided:
-            # a karigar logging work from a jeweller who is not on SonaSetu: his own record
+            # a karigar logging work from a jeweller who is not on SonaSetu: the karigar's own record
             return self._append("SAUDA", karigar, payload, ts=ts)
         return self._append("SAUDA", jeweller, payload, signers=signers, ts=ts)
 
@@ -392,7 +392,7 @@ class SonaSetu:
                          f"({j.get('return_ppt')} vs {j['issue_ppt']}), as from lower-karat solder.")
         lines.append(f"Process loss is {g(c['process_loss_ug'])} against an agreed allowance of {g(r['allowance_ug'])}.")
         if r["margin_ug"] >= 0:
-            lines.append(f"The karigar saved {g(r['margin_ug'])} under the allowance; under the signed terms that is his.")
+            lines.append(f"The karigar saved {g(r['margin_ug'])} under the allowance; under the signed terms that metal belongs to the karigar.")
         else:
             lines.append(f"Loss is over the allowance by {g(-r['margin_ug'])} ({r['verdict_text'].lower()}).")
         for fr in r["flagged_readings"]:
@@ -795,7 +795,7 @@ class SonaSetu:
         ratios = []
         for j in done:
             a, b = _d(j["issued_ts"]), _d(j["returned_ts"])
-            # jobs running at the same time share his hours
+            # jobs running at the same time share the karigar's hours
             conc = 1 + sum(1 for o in done if o is not j and _d(o["issued_ts"]) < b and _d(o["returned_ts"]) > a)
             tmpl = sum(h for _, h in cap.STEP_TEMPLATES.get(j["category"], cap.STEP_TEMPLATES["plain"]))
             days = max((b - a).days, 1)
@@ -807,7 +807,7 @@ class SonaSetu:
         return max(0.8, min(1.6, ratios[len(ratios) // 2]))
 
     # ================================================================ gold credit
-    def credit(self, karigar, jeweller=None, today: date | None = None) -> dict:
+    def credit(self, karigar, jeweller=None, today: date | None = None, full_record: bool = False) -> dict:
         """Gold out with a karigar and a transparent suggested exposure.
 
         Suggested exposure = 20 g base
@@ -832,7 +832,9 @@ class SonaSetu:
                 days = (today - _d(j["issued_ts"])).days
                 b = "0-15 days" if days <= 15 else "16-30 days" if days <= 30 else "31-60 days" if days <= 60 else "over 60 days"
                 ageing[b] += j["issued_fine_ug"]
-        rec = self.record(karigar, today)
+        # A jeweller sees only their own history with the karigar unless the karigar has shared the full record.
+        scope = None if (jeweller is None or full_record) else jeweller
+        rec = self.record(karigar, today, jeweller=scope)
         monthly = rec["fine_returned_180d_ug"] / 6
         base = 20_000_000
         suggested = base + 1.5 * monthly * rec["on_time_rate"] * rec["within_allowance_rate"]
@@ -846,13 +848,16 @@ class SonaSetu:
                             "on_time_rate": rec["on_time_rate"], "within_allowance_rate": rec["within_allowance_rate"],
                             "multiplier": 1.5, "cap_ug": 500_000_000},
                 "headroom_ug": suggested - current,
+                "record_scope": "all jewellers (shared by the karigar)" if scope is None else "your shop only",
                 "note": "Suggested from signed facts only. No blacklists; the karigar can see and appeal every number."}
 
-    def record(self, karigar, today: date | None = None) -> dict:
+    def record(self, karigar, today: date | None = None, jeweller: str | None = None) -> dict:
+        """Signed facts about a karigar's work. With `jeweller`, only jobs done for that shop."""
         today = today or date.today()
         since = (today - timedelta(days=180)).isoformat()
         closed = [j for j in self.jobs.values() if j["karigar"] == karigar and j.get("settled_ts")
-                  and j["settled_ts"][:10] >= since and not j.get("one_sided")]
+                  and j["settled_ts"][:10] >= since and not j.get("one_sided")
+                  and (jeweller is None or j["jeweller"] == jeweller)]
         n = len(closed)
         on_time = sum(1 for j in closed if j.get("returned_ts", "9")[:10] <= j["due"])
         within = sum(1 for j in closed if j.get("job_balance_ug", 0) <= 0)
