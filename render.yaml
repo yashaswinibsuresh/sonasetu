@@ -1,9 +1,12 @@
-# One-click deploy on Render (Blueprint). A persistent disk keeps the ledger across restarts.
+# Render Blueprint: New -> Blueprint -> pick this repository.
+# Starts on the free plan. Free services sleep after a while without visits and keep no files
+# across restarts, so accounts and jobs are wiped when it restarts. For real use, change
+# plan to "starter" and uncomment the disk block so the ledger survives restarts.
 services:
   - type: web
     name: sonasetu
     runtime: docker
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
     envVars:
       - key: SONASETU_SECRET
@@ -14,7 +17,7 @@ services:
         sync: false
       - key: SARVAM_API_KEY
         sync: false
-    disk:
-      name: sonasetu-data
-      mountPath: /data
-      sizeGB: 1
+    # disk:
+    #   name: sonasetu-data
+    #   mountPath: /data
+    #   sizeGB: 1

@@ -73,7 +73,7 @@ pytest -q
 
 ## Deploy
 
-**Render** (recommended): push this repository, then *New → Blueprint* and pick it. `render.yaml` creates a web service from the `Dockerfile` with a 1 GB persistent disk at `/data` and a generated session secret.
+**Render** (recommended): *New → Blueprint* and pick this repository. `render.yaml` creates a web service from the `Dockerfile` on the free plan with a generated session secret. The free plan sleeps when idle and does not keep data across restarts; for real use switch to the `starter` plan and enable the disk block in `render.yaml` so data lives on a persistent disk at `/data`.
 
 **Any Docker host**:
 
