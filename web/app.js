@@ -57,7 +57,7 @@ function askPin(title, detail) {
   return new Promise(resolve => {
     modal(`<h2>${esc(title)}</h2>${detail ? `<p class="muted">${detail}</p>` : ""}
       <label>${t("pin")}</label><input id="pin" class="big" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
-      ${ME && ME.demo_pin ? `<div class="hint">Demo PIN: ${ME.demo_pin}</div>` : ""}
+      ${ME && ME.demo_pin ? `<div class="hint">Sample account PIN: ${ME.demo_pin}</div>` : ""}
       <div class="row" style="margin-top:1rem"><button class="secondary block" id="c">${t("cancel")}</button><button class="block" id="ok">${t("sign")}</button></div>`,
       (m, close) => {
         const pin = $("#pin", m); pin.focus();
@@ -101,9 +101,12 @@ async function loadMe() {
 
 function renderTop() {
   const h = $("#top");
+  const ROLE = { jeweller: "Jeweller", karigar: "Karigar", subkarigar: "Setter / polisher", refiner: "Refiner" };
   h.innerHTML = `<a class="brand" href="#/"><img src="/static/icon.svg" alt="">SonaSetu</a><span class="spacer"></span>` +
-    (ME ? `<div class="who">${esc(ME.name)}<br><span class="pill ${ME.world === "demo" ? "demo" : ""}">${ME.world === "demo" ? "Demo" : esc(ME.role)}</span></div>`
+    `<button class="help-btn" id="help" aria-label="Help for this screen">?</button>` +
+    (ME ? `<div class="who">${esc(ME.name)}<br><span class="pill ${ME.world === "demo" ? "demo" : ""}">${esc(ROLE[ME.role] || ME.role)}${ME.world === "demo" ? " · sample" : ""}</span></div>`
         : `<a class="btn secondary" style="min-height:38px;padding:.4rem .8rem" href="#/login">Log in</a>`);
+  $("#help").onclick = showHelp;
 }
 
 function navItems() {
@@ -160,29 +163,51 @@ addEventListener("hashchange", router);
 // ------------------------------------------------------------------ landing and auth
 route(/^#\/?$/, async app => {
   if (ME) { location.hash = ME.role === "refiner" ? "#/lots" : "#/home"; return; }
-  let demo = { available: false };
-  try { demo = await api("/api/demo/personas"); } catch {}
   app.innerHTML = `
   <section class="hero">
-    <h1>One shared gold khata for jewellers and karigars.</h1>
-    <p class="lead">Every gram issued for job-work is weighed by both sides, signed by both, and explained when it comes back. The karigar owns the record. Nobody has to take anyone's word for it.</p>
+    <span class="eyebrow">Gold job-work, recorded fairly</span>
+    <h1>One shared gold khata for jewellers and karigars</h1>
+    <p class="lead">Record every gram you give out or take back. Both sides weigh, both sides sign, and every gap is explained when the piece comes back.</p>
+    <div class="grid2" style="margin-top:1rem"><a class="btn" href="#/signup">Create free account</a><a class="btn secondary" href="#/login">Log in</a></div>
   </section>
+
+  <h2 class="section">How it works</h2>
+  <ol class="journey">
+    <li><span class="n">1</span><div><b>Agree the terms</b><small>Design, purity, wastage allowance, labour and due date. Both sign before any gold moves.</small></div></li>
+    <li><span class="n">2</span><div><b>Weigh on both scales</b><small>Each side weighs on its own scale. You see the other reading only after both are entered.</small></div></li>
+    <li><span class="n">3</span><div><b>Make the piece</b><small>The karigar marks steps as they finish. Work handed to a setter or polisher is signed too.</small></div></li>
+    <li><span class="n">4</span><div><b>Weigh the return</b><small>The piece and the scrap are weighed on both scales again.</small></div></li>
+    <li><span class="n">5</span><div><b>Tula explains the gap</b><small>Scale error, dust still to recover, purity change and true loss, each shown separately.</small></div></li>
+    <li><span class="n">6</span><div><b>Settle and pay</b><small>Pick how to settle, pay labour by UPI, and both sign. The record is closed.</small></div></li>
+  </ol>
+
+  <h2 class="section">Who it is for</h2>
+  <div class="grid2 roles">
+    <div class="card flat"><div class="ic-big">🏪</div><h3>Jewellers</h3><small>See all gold out with karigars, get alerts when your scale drifts, keep the GST job-work register and challans, and know who has room for a rush order.</small></div>
+    <div class="card flat"><div class="ic-big">🔨</div><h3>Karigars</h3><small>Your own book with every shop, proof of your good work, a fair explanation of wastage, and a signed record you can show to get more gold or a loan.</small></div>
+    <div class="card flat"><div class="ic-big">💎</div><h3>Setters and polishers</h3><small>Sign each handover, so the weight that passed through your hands is on record.</small></div>
+    <div class="card flat"><div class="ic-big">⚗️</div><h3>Refiners</h3><small>Enter the assay for a dust lot once; it is shared back to each shop correctly.</small></div>
+  </div>
+
   <div class="card">
-    <div class="feature"><span class="ic">⚖️</span><div><b>Do-Kaanta</b><br><small>Both sides weigh on their own scales, blind. SonaSetu learns each scale's error from thousands of paired weighings and flags a drifting scale before it costs anyone.</small></div></div>
-    <div class="feature"><span class="ic">🧮</span><div><b>Tula</b><br><small>When a piece comes back, Tula splits the gap into scale error, dilution, dust still to recover and true process loss, with the evidence for each line.</small></div></div>
-    <div class="feature"><span class="ic">🤝</span><div><b>Three agents</b><br><small>Saathi works for the karigar, Munim for the jeweller, Panch for neither. When a wedding order is at risk they agree options without leaking one shop's work to another.</small></div></div>
-    <div class="feature"><span class="ic">📜</span><div><b>Gold credit from signed facts</b><br><small>A karigar's on-time, within-allowance record becomes a Sona Patra he can share, and a gold limit any jeweller can check.</small></div></div>
+    <h2>Built to be trusted</h2>
+    <ul class="ticks">
+      <li>Every entry that moves gold or money needs both people's PIN.</li>
+      <li>Records are chained and signed, so nobody can change them later.</li>
+      <li>Shops never see a karigar's work for other shops.</li>
+      <li>SonaSetu never holds your gold or your money.</li>
+    </ul>
   </div>
-  ${demo.available ? `<div class="card gold"><h2>Try the live demo</h2>
-    <p class="muted">Six months of simulated job-work between 3 shops and 10 karigars, every entry signed and hash-chained. Tap a person to see SonaSetu as they do. Signing PIN: <b>${esc(demo.pin)}</b>.</p>
-    ${demo.personas.map(p => `<button class="persona" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.about)}</small></button>`).join("")}
-    <div class="row between" style="margin-top:.4rem"><a href="#/metrics">How well does it work? See the evaluation</a></div>
-  </div>` : ""}
-  <div class="card"><h2>Use it for your shop or workshop</h2>
-    <p class="muted">Free. A phone number and a PIN. Your records stay yours.</p>
-    <div class="grid2"><a class="btn" href="#/signup">Create account</a><a class="btn secondary" href="#/login">Log in</a></div>
-  </div>
-  <p class="tiny center">SonaSetu never holds gold or money. Weights are integers in milligrams; fine gold is exact. Water test is a screen, not an assay.</p>`;
+  <div class="card gold center"><h2>Ready to start?</h2><p class="muted">Free. Just a mobile number and a PIN.</p>
+    <div class="grid2"><a class="btn" href="#/signup">Create account</a><a class="btn secondary" href="#/guide">Read the user guide</a></div></div>`;
+}, false);
+
+route(/^#\/demo$/, async app => {
+  // Not linked from the app: a sandbox with sample shops for presentations.
+  const demo = await api("/api/demo/personas");
+  if (!demo.available) { app.innerHTML = `<div class="card">Sample data is not available on this server.</div>`; return; }
+  app.innerHTML = `<div class="card"><h1>Sample workspace</h1><p class="muted">Sample shops and karigars with six months of history. Changes here do not touch real accounts. Signing PIN: <b>${esc(demo.pin)}</b>.</p>
+    ${demo.personas.map(p => `<button class="persona" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.about)}</small></button>`).join("")}</div>`;
   app.querySelectorAll(".persona").forEach(b => b.onclick = async () => {
     await api("/api/demo/login", { body: { persona: b.dataset.p } });
     await loadMe(); location.hash = ME.role === "refiner" ? "#/lots" : "#/home";
@@ -231,13 +256,15 @@ route(/^#\/signup$/, async app => {
 }, false);
 
 route(/^#\/welcome$/, async app => {
-  const k = ME.role === "karigar";
-  app.innerHTML = `<div class="card gold"><h1>Welcome, ${esc(ME.name)}</h1>
-    <p>Three steps to your first job:</p>
-    <ol><li><b>Add the people you work with.</b> ${k ? "Your jewellers, and any setter or polisher you pass work to." : "Your karigars."} They get an invite link to set their own PIN.</li>
-    <li><b>Check your scale</b> once with a known weight, so SonaSetu can learn it.</li>
-    <li><b>${k ? "Log a job" : "Offer a job"}.</b> Agree the terms, weigh together, sign.</li></ol>
-    <div class="actions"><a class="btn" href="#/contacts">Add people</a><a class="btn secondary" href="#/kaanta">Check my scale</a><a class="btn secondary" href="#/home">Go to home</a></div></div>`;
+  const k = ME.role === "karigar", j = ME.role === "jeweller";
+  const steps = [
+    ["👥", "Add the people you work with", k ? "Your jewellers, and any setter, polisher or refiner. They get a WhatsApp link to set their own PIN." : j ? "Your karigars. They get a WhatsApp link to set their own PIN." : "The karigars you work with.", "#/contacts", "Add people"],
+    ["⚖️", "Check your scale once", "Put a known test weight on it and enter what it shows. SonaSetu learns your scale from this and from every job.", "#/kaanta", "Check scale"],
+    ...(k || j ? [["🪙", k ? "Log your first job" : "Offer your first job", "Fill in the terms and sign with your PIN. The other side signs on their phone.", "#/new-job", "New job"]] : []),
+  ];
+  app.innerHTML = `<div class="card gold"><h1>Welcome, ${esc(ME.name)} 👋</h1><p>Three things to do first. It takes about five minutes.</p></div>
+    ${steps.map(([ic, h, d, href, l], i) => `<div class="card"><div class="row" style="align-items:flex-start"><span class="n-big">${i + 1}</span><div style="flex:1"><h3>${ic} ${h}</h3><p class="muted">${d}</p><a class="btn ${i ? "secondary" : ""}" href="${href}">${l}</a></div></div></div>`).join("")}
+    <div class="row between"><a href="#/guide">Read the full user guide</a><a href="#/home">Skip for now ›</a></div>`;
 });
 
 route(/^#\/invite\/([^/]+)$/, async (app, token) => {
@@ -267,7 +294,7 @@ route(/^#\/verify\/([^/]+)\/(.+)$/, async (app, world, token) => {
     ${r.valid ? "" : `<p>${esc(r.reason)}</p>`}
     ${b.karigar ? `<h2>${esc(b.karigar)}</h2><div class="kv">${Object.entries(c).map(([k, v]) => `<span>${esc(names[k] || k)}</span><span>${esc(fmt(k, v))}</span>`).join("")}</div>
     <div class="sep"></div><p class="tiny">Issued ${esc(b.issued)}, expires ${esc(b.expires)}. Signed by the SonaSetu platform key over the karigar's signed ledger (chain head ${esc((b.chain_head || "").slice(0, 16))}…). The karigar chose which facts to share.</p>` : ""}
-    ${world === "demo" ? `<p class="tiny">This record comes from the demo world.</p>` : ""}</div>`;
+    ${world === "demo" ? `<p class="tiny">This record comes from sample data, not a real karigar.</p>` : ""}</div>`;
 }, false);
 
 // ------------------------------------------------------------------ home
@@ -431,6 +458,7 @@ route(/^#\/job\/([^/]+)$/, async (app, id) => {
       ${st.note ? `<div class="msg info tiny">${esc(st.note)}</div>` : ""}</li>`;
   };
   app.innerHTML = `<a href="#/jobs" class="tiny">‹ ${t("jobs")}</a>
+  ${tracker(j)}
   <div class="card"><div class="row between"><h1>${esc(j.design)}</h1>${stateTag(j.state)}</div>
     <div class="kv"><span>Jeweller</span><span>${esc(j.jeweller_name)}</span><span>Karigar</span><span>${esc(j.karigar_name)}</span>
     <span>Type</span><span>${esc(CAT[j.category])}</span><span>Purity</span><span>${j.issue_ppt}</span>
@@ -443,7 +471,7 @@ route(/^#\/job\/([^/]+)$/, async (app, id) => {
     <div class="sep"></div><div class="steps">${j.steps_all.map(s => `<span class="${done.has(s) ? "done" : deleg.has(s) ? "deleg" : ""}">${done.has(s) ? "✓ " : deleg.has(s) ? "↗ " : ""}${esc(STEP(s))}</span>`).join("")}</div>
   </div>
   <div class="card"><h2>What to do now</h2><div class="actions" id="acts">${j.next_actions.map((a, i) => `<button data-i="${i}" class="${a.do === "sign" ? "" : a.do === "water" ? "secondary" : ""}">${esc(a.label)}</button>`).join("") || "<p class='muted'>Nothing for you right now.</p>"}</div>
-    ${j.has_tula ? `<a class="btn secondary block" style="margin-top:.55rem" href="#/job/${id}/tula">🧮 Open Tula: where did the gold go?</a>` : ""}</div>
+    ${j.has_tula && !j.next_actions.some(a => a.do === "settle") ? `<a class="btn secondary block" style="margin-top:.55rem" href="#/job/${id}/tula">🧮 Open Tula: where did the gold go?</a>` : ""}</div>
   ${Object.keys(j.captures).length ? `<div class="card"><h2>⚖️ Do-Kaanta readings</h2><ul class="list">${capRow("issue", "Issue")}${capRow("return_piece", "Finished piece")}${capRow("scrap", "Scrap")}</ul>
     <p class="tiny">Each side sees the other's reading only after both are in.</p></div>` : ""}
   ${j.negotiations.length ? `<div class="card"><h2>🤝 Agreements on this job</h2>${j.negotiations.map(n => `<p>${esc(n.trigger.replace("_", " "))}: <b>${esc(n.state.replace("_", " "))}</b>${n.agreed_option ? " · " + esc((n.options.find(o => o.id === n.agreed_option) || {}).label || "") : ""}</p>`).join("")}<a href="#/negotiations">Open</a></div>` : ""}
@@ -463,6 +491,14 @@ route(/^#\/job\/([^/]+)$/, async (app, id) => {
     $("#ok", m).onclick = async () => { try { await api(`/api/jobs/${id}/hallmark`, { body: { huid: $("#h", m).value, ppt: +$("#p", m).value } }); close(); router(); } catch (e) { toast(e.message); } };
   }));
 });
+
+// Where the job is, in six plain stages.
+function tracker(j) {
+  const stages = ["Terms", "Issue", "Making", "Return", "Settle", "Paid"];
+  const at = { terms_pending: 0, one_sided: 0, terms_signed: 1, issue_pending_signatures: 1, in_progress: 2,
+    return_pending_signatures: 3, returned: 4, settle_pending_signatures: 4, settled: j.paid_ts || !(j.labour_paise > 0) ? 6 : 5 }[j.state] ?? 0;
+  return `<ol class="tracker">${stages.map((s, i) => `<li class="${i < at ? "done" : i === at ? "now" : ""}"><span>${i < at ? "✓" : i + 1}</span>${s}</li>`).join("")}</ol>`;
+}
 
 async function doAction(j, a) {
   const id = j.job_id;
@@ -729,13 +765,13 @@ route(/^#\/more$/, async app => {
     ["#/kaanta", "⚖️", t("scales")],
     (r === "karigar" || r === "refiner" || r === "jeweller") && ["#/lots", "⚗️", t("lots")],
     ["#/ledger", "🔗", t("ledger")],
-    ["#/metrics", "📊", "Evaluation (demo)"],
     ["#/profile", "👤", t("profile")],
+    ["#/guide", "📘", t("guide")],
   ].filter(Boolean);
   app.innerHTML = `<h1>${t("more")}</h1><div class="card"><ul class="list">${items.map(([h, ic, l]) => `<li><a class="item row between" href="${h}"><span>${ic} ${esc(l)}</span><span class="chev"></span></a></li>`).join("")}</ul></div>
-    <div class="grid2">${ME.world === "demo" ? `<button class="secondary" id="reset">Reset demo</button>` : ""}<button class="secondary" id="out">${t("logout")}</button></div>`;
+    <div class="grid2">${ME.world === "demo" ? `<button class="secondary" id="reset">Reset sample data</button>` : ""}<button class="secondary" id="out">${t("logout")}</button></div>`;
   $("#out").onclick = async () => { await api("/api/logout", { body: {} }); ME = null; renderTop(); renderNav(); location.hash = "#/"; };
-  $("#reset") && ($("#reset").onclick = async () => { $("#reset").disabled = true; $("#reset").innerHTML = `<span class="spin"></span> Rebuilding six months…`; try { await api("/api/demo/reset", { body: {} }); toast("Demo rebuilt"); } catch (e) { toast(e.message); } await loadMe(); router(); });
+  $("#reset") && ($("#reset").onclick = async () => { $("#reset").disabled = true; $("#reset").innerHTML = `<span class="spin"></span> Rebuilding…`; try { await api("/api/demo/reset", { body: {} }); toast("Sample data reset"); } catch (e) { toast(e.message); } await loadMe(); router(); });
 });
 
 route(/^#\/profile$/, async app => {
@@ -929,6 +965,136 @@ route(/^#\/metrics$/, async app => {
     <p class="tiny">A single-scale notebook ignores scale bias and counts recoverable dust as loss, so it blames honest karigars. Tula separates the two.</p></div>
   <div class="card"><h2>🛡️ Agent data walls</h2><p>${m.red_team.blocked} of ${m.red_team.attacks} attacks blocked.</p><ul class="tiny">${m.red_team.detail.map(d => `<li>${d.blocked ? "✓" : "✗"} ${esc(d.attack)}</li>`).join("")}</ul></div>
   <div class="card"><h2>🔗 Ledger</h2><p>${m.ledger.entries} signed entries over ${m.ledger.jobs} jobs; chain ${m.ledger.chain_ok ? "verified" : "BROKEN"}.</p><p class="tiny">${esc(m.capacity.note)}</p></div>`;
+}, false);
+
+
+// ------------------------------------------------------------------ user guide and screen help
+// Short help for the screen you are on. Keys are the first part of the route.
+const HELP = {
+  "": ["SonaSetu", "Create an account with your mobile number and a PIN, or log in. The user guide explains every step."],
+  signup: ["Creating an account", "Pick what you are (jeweller, karigar, setter or refiner), enter your name, mobile number and a 4 to 6 digit PIN. Remember the PIN: you need it every time you sign."],
+  login: ["Logging in", "Enter the mobile number and PIN you signed up with. After 5 wrong PINs the account is locked for 10 minutes."],
+  home: ["Your home screen", "The top shows totals. Yellow cards are entries waiting for your signature: read the summary and tap Sign. Messages from your assistant appear below. Tap the Home tab again to refresh."],
+  jobs: ["Jobs", "Open jobs are at the top, with a red Sign tag where your signature is needed. Tap a job to see what to do next. Settled jobs are listed below."],
+  "new-job": ["Starting a job", "Choose the person, the design and type of work, the customer's occasion date, purity, wastage allowance % and labour per gram. Tap \"Will it fit?\" to check if the karigar can finish in time. Then sign with your PIN. The other side signs on their phone."],
+  job: ["A job", "The tracker at the top shows where the job is. \"What to do now\" lists only the actions that are yours. Weigh on your own scale: you see the other side's reading only after both are in. If the readings disagree, weigh together again."],
+  tula: ["Tula: where the gold went", "Tula compares what was issued with what came back. It shows how much was hidden by scale error, how much is in dust that the refiner will recover, any drop in purity, and the true loss, against the allowance you both agreed. Pick how to settle and sign."],
+  water: ["Water test", "Weigh the piece in air, then hanging in water (or the rise when it goes into a cup of water on the scale). Do it three times. A hallmarked piece of known purity, done the same way, makes it more accurate. The result can only suggest an assay; it never changes any balance."],
+  negotiations: ["Agreements", "When a job may be late, or a settlement is over the allowance, your assistant and the other side's assistant prepare options both can accept. Each option shows how good it is for each side. Pick one. It is agreed only when both of you pick the same option."],
+  agent: ["Your assistant", "Ask in your own words, in English, Hindi or Kannada. The karigar's assistant (Saathi) works only for the karigar, the shop's assistant (Munim) only for the shop, and Panch is neutral on one job. Assistants cannot sign anything."],
+  more: ["More", "Agreements, people, scales, dust lots, records and your profile. Log out at the bottom."],
+  contacts: ["People", "Add someone with their name and mobile number. If they are new, send them the WhatsApp invite: they open the link and set their own PIN."],
+  kaanta: ["Scales", "Each chart shows how far a scale reads off (blue), how sure SonaSetu is (shaded) and the allowed limit (dashed). A scale turns red only when it is clearly outside the limit. Use \"Check with a known weight\" now and then."],
+  credit: ["Gold credit and Sona Patra", "The gold limit is worked out from your signed record only, and the formula is shown. A Sona Patra is a signed card with the facts you choose; share its QR code with a jeweller, bank or lender. It expires on the date you pick."],
+  karigar: ["Karigar card", "Gold now with this karigar, a suggested limit and how it was worked out, and whether losses show a sustained pattern. You see only your own shop's history unless the karigar shares their full record."],
+  lots: ["Dust lots", "Karigar: tick the jobs whose dust and polishing water go in this lot, enter the total weight, choose the refiner. Refiner: enter the fine gold recovered. Karigar then signs the split, and each shop gets its share."],
+  gst: ["GST job-work register", "Every issue creates a challan. Gold sent for job-work must come back within one year (Section 143); red days-left means it is close. Download the ITC-04 data as a CSV for your accountant."],
+  ledger: ["Records", "Every entry you made or signed. The green card confirms no entry has been changed. Tap an entry for its full signed receipt."],
+  profile: ["Profile", "Change your name, language and UPI ID. Confirm with your PIN. You can also set a new PIN."],
+  guide: ["User guide", "Pick your role at the top, then open any topic."],
+};
+
+function helpKey() {
+  const parts = (location.hash || "#/").slice(2).split("/");
+  if (parts[0] === "job" && parts[2]) return parts[2];
+  return parts[0] || "";
+}
+
+function showHelp() {
+  const [title, body] = HELP[helpKey()] || HELP[""];
+  modal(`<h2>❓ ${esc(title)}</h2><p>${esc(body)}</p>
+    <div class="row" style="margin-top:1rem"><a class="btn secondary block" href="#/guide" id="g">Full user guide</a><button class="block" id="c">Got it</button></div>`,
+    (m, close) => { $("#c", m).onclick = close; $("#g", m).onclick = close; });
+}
+
+const GUIDE = {
+  start: { title: "Getting started", icon: "🚀", body: `
+    <ol class="steps-list">
+      <li><b>Create your account.</b> Tap <i>Create account</i>, choose your role, enter your name, mobile number and a PIN of 4 to 6 digits.</li>
+      <li><b>Add your people.</b> Go to <i>More → People</i>. Enter a name and mobile number. New people get a WhatsApp invite link and set their own PIN.</li>
+      <li><b>Check your scale.</b> Go to <i>More → Scales</i>, tap <i>Check with a known weight</i>, put a test weight on the scale and enter what it shows.</li>
+      <li><b>Start a job.</b> Tap <i>＋ New job</i> and fill in the terms.</li>
+    </ol>
+    <p class="tip">💡 Your PIN is your signature. Never share it. SonaSetu staff will never ask for it.</p>` },
+  journey: { title: "A job from start to finish", icon: "🪙", body: `
+    <ol class="steps-list">
+      <li><b>Terms.</b> One side fills in the job and signs. The other side sees it under <i>Waiting for your signature</i> and signs.</li>
+      <li><b>Weigh the issue.</b> Both open the job and tap <i>Weigh the gold being issued</i>. Each uses their own scale. Type the weight, or say it. Check the read-back and tap <i>Confirm</i>.</li>
+      <li><b>Book the issue.</b> When the two readings agree, tap <i>Book the issue</i> and sign. The other side signs. A GST challan is made.</li>
+      <li><b>Making.</b> The karigar taps <i>Mark a step done</i> as work moves on. If a setter or polisher takes the piece, use <i>Hand to a sub-karigar</i>; they sign on their phone.</li>
+      <li><b>Return.</b> Both weigh the finished piece (with stones) and the scrap. Then tap <i>Book the return</i> and both sign.</li>
+      <li><b>Tula and settle.</b> Open <i>Tula</i> to see where the gold went. Choose how to settle and sign. The other side signs.</li>
+      <li><b>Pay.</b> The jeweller taps <i>Pay labour by UPI</i>, pays in their UPI app, and enters the UTR. The karigar confirms with their PIN.</li>
+    </ol>
+    <p class="tip">💡 If the two readings disagree, weigh the piece together on one scale and enter again. The latest reading from each side is used; earlier ones stay in the record.</p>` },
+  weigh: { title: "Weighing and entering weights", icon: "⚖️", body: `
+    <p>You can enter a weight in any of these ways:</p>
+    <ul class="ticks"><li>Digits: <code>12.345</code> or <code>12.345 g</code> or <code>12345 mg</code></li>
+      <li>Local units: <code>1 tola</code>, <code>2 pavan</code></li>
+      <li>Words in English, Hindi or Kannada: <i>barah point teen chaar paanch</i></li>
+      <li>Devanagari or Kannada digits: <code>१२.३४५</code></li>
+      <li>The 🎤 or 📷 buttons, when they are switched on for your account</li></ul>
+    <p>SonaSetu always reads the number back digit by digit. Nothing is saved until you tap <i>Confirm</i>.</p>
+    <p>Every time two people weigh the same piece on two scales, SonaSetu learns a little about both scales. If a scale starts reading high or low, its owner gets an alert, and Tula corrects for it until the scale is fixed.</p>` },
+  tula: { title: "Understanding Tula", icon: "🧮", body: `
+    <p>When a piece comes back, it weighs less than the gold issued. Tula explains the difference in plain lines:</p>
+    <ul class="ticks"><li><b>Scale error:</b> how much of the gap was only a scale reading high or low.</li>
+      <li><b>Dust:</b> gold in filings and polishing water. It is not lost: the refiner recovers it and it is returned to the shop.</li>
+      <li><b>Purity change:</b> if the hallmark centre finds lower purity than was issued.</li>
+      <li><b>Process loss:</b> what was really lost in melting and working, compared with the agreed allowance.</li></ul>
+    <p>If the loss is within the allowance, the saving belongs to the karigar under the signed terms. If it is over, you choose how to settle: return metal, deduct at the stated rate, hold until the refiner's assay, or carry it forward.</p>
+    <p class="tip">💡 Only the karigar sees the "per hour" earning for the job.</p>` },
+  agents: { title: "Your assistant and agreements", icon: "🤝", body: `
+    <p>Each person has an assistant that works only for them. Karigars have <b>Saathi</b>, jewellers have <b>Munim</b>. <b>Panch</b> is neutral and works on one job at a time.</p>
+    <ul class="ticks"><li>Ask things like <i>"How much do jewellers owe me?"</i> or <i>"Any scale or GST alerts?"</i></li>
+      <li>When a job may miss its date, the assistants prepare up to three options both sides can accept: a helper for one step, delivering the main piece first, or a later date. Open <i>Agreements</i> and pick one. It is agreed when both pick the same option.</li>
+      <li>Assistants never sign. Anything that moves gold or money comes to you.</li>
+      <li>A shop's assistant never sees a karigar's work for other shops, only a busy level.</li></ul>` },
+  credit: { title: "Gold credit and Sona Patra (karigars)", icon: "📜", body: `
+    <p>Your record of jobs closed, on-time returns and wastage within allowance is built from entries you and your jewellers both signed.</p>
+    <ul class="ticks"><li><b>Gold limit:</b> a suggested amount of gold a shop can trust you with, with the formula shown.</li>
+      <li><b>Sona Patra:</b> choose which facts to share and for how long, then share the QR code. Anyone can scan it to check it is genuine.</li>
+      <li><b>Share with one shop:</b> lets that shop see your full record (never other shops' names or jobs) so they can offer a higher limit.</li></ul>` },
+  shop: { title: "Running your shop (jewellers)", icon: "🏪", body: `
+    <ul class="ticks"><li><b>My shop</b> shows gold out with each karigar, a suggested limit, their busy level and any loss pattern.</li>
+      <li>A red card means your counter scale is reading off. Put a known weight on it and get it serviced.</li>
+      <li><b>Shop rate:</b> set the rate per gram of fine gold and its source. It is shown on every settlement.</li>
+      <li><b>GST register</b> lists every job-work challan, warns before the one-year limit, and exports ITC-04 data.</li>
+      <li>Before offering an urgent job, tap <i>Will it fit?</i> to see the chance of it being late.</li></ul>` },
+  dust: { title: "Dust lots and refiners", icon: "⚗️", body: `
+    <ol class="steps-list"><li>Karigar: <i>More → Dust lots</i>, tick the settled jobs whose dust is in this lot, enter the total weight and choose the refiner.</li>
+      <li>Refiner: open the lot and enter the fine gold recovered and the charges.</li>
+      <li>Karigar: tap <i>Propose allocation and sign</i>. Each shop signs its share.</li></ol>` },
+  water: { title: "Water test (purity check)", icon: "💧", body: `
+    <p>A quick home check of purity using water. On an in-progress job tap <i>Water test</i>.</p>
+    <ol class="steps-list"><li>Weigh the piece in air.</li><li>Weigh it hanging fully in water on a thin thread, or note how much the reading rises when it goes into a cup of water on the scale.</li><li>Repeat three times. Add a hallmarked reference piece for better accuracy.</li></ol>
+    <p>The result says <i>consistent</i>, <i>request an assay</i>, or <i>not applicable</i> (for example hollow pieces or many stones). It is a screen, not an assay, and never changes a balance.</p>` },
+  safety: { title: "Privacy and safety", icon: "🔒", body: `
+    <ul class="ticks"><li>Every entry that moves gold or money needs both people's PIN.</li>
+      <li>Entries are chained and signed. <i>More → Records</i> checks that none has been changed.</li>
+      <li>A shop sees only its own jobs with you. Your other shops stay private.</li>
+      <li>SonaSetu never holds gold or money. Payments go directly through your UPI app.</li>
+      <li>Forgot your PIN? Ask the person who invited you to contact support; PIN reset by SMS is coming.</li></ul>` },
+};
+const GUIDE_FOR = {
+  karigar: ["start", "journey", "weigh", "tula", "agents", "credit", "dust", "water", "safety"],
+  jeweller: ["start", "journey", "weigh", "tula", "shop", "agents", "water", "safety"],
+  subkarigar: ["start", "journey", "weigh", "safety"],
+  refiner: ["start", "dust", "safety"],
+};
+
+route(/^#\/guide$/, async app => {
+  let role = (ME && ME.role) || "karigar";
+  const draw = () => {
+    app.innerHTML = `<h1>📘 User guide</h1>
+      <div class="seg" id="gr" style="margin-bottom:.9rem">${[["karigar", "Karigar"], ["jeweller", "Jeweller"], ["subkarigar", "Setter / polisher"], ["refiner", "Refiner"]]
+        .map(([v, l]) => `<button data-v="${v}" class="${v === role ? "on" : ""}">${l}</button>`).join("")}</div>
+      ${GUIDE_FOR[role].map((k, i) => `<details class="card guide" ${i === 0 ? "open" : ""}><summary><span>${GUIDE[k].icon}</span> ${esc(GUIDE[k].title)}</summary><div class="gbody">${GUIDE[k].body}</div></details>`).join("")}
+      <p class="muted center">Tap <b>?</b> at the top of any screen for help with that screen.</p>
+      ${ME ? "" : `<div class="grid2"><a class="btn" href="#/signup">Create account</a><a class="btn secondary" href="#/login">Log in</a></div>`}`;
+    $("#gr").onclick = e => { const b = e.target.closest("button"); if (b) { role = b.dataset.v; draw(); } };
+  };
+  draw();
 }, false);
 
 // ------------------------------------------------------------------ boot
